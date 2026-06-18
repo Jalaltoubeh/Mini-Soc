@@ -62,5 +62,5 @@ mini-soc/
 
 ## Team
 
-Built by Jalal Toubeh, Lily Khaled
+Built by Jalal Toubeh, Lily Khaled.
 Supervised by Dr. Ammar Odeh — Princess Sumaya University for Technology (PSUT), 2026
