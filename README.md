@@ -51,7 +51,7 @@ CollectorAgent → AnalystAgent → HunterAgent → OrchestratorAgent
 
 ```
 mini-soc/
-├── mini_soc_final.py     # Multi-agent pipeline
+├── mini_soc.py     # Multi-agent pipeline
 ├── soc_dashboard.html    # Live SOC dashboard
 ├── requirements.txt
 ├── .env.example
