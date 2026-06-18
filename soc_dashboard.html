@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini SOC Dashboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #0d1117; color: #e6edf3; padding: 20px; }
+
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #30363d; }
+  .logo-row { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 36px; height: 36px; background: #E24B4A; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .logo svg { width: 20px; height: 20px; }
+  .title { font-size: 18px; font-weight: 600; color: #e6edf3; }
+  .subtitle { font-size: 12px; color: #8b949e; margin-top: 2px; }
+  .live-row { display: flex; align-items: center; gap: 8px; }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: #3fb950; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .live-txt { font-size: 13px; color: #3fb950; }
+  .last-scan { font-size: 11px; color: #8b949e; margin-top: 3px; text-align: right; }
+
+  .metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+  .metric { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 14px 16px; }
+  .metric-label { font-size: 11px; color: #8b949e; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .metric-value { font-size: 26px; font-weight: 600; }
+  .mv-blue { color: #58a6ff; } .mv-red { color: #f85149; } .mv-amber { color: #d29922; } .mv-green { color: #3fb950; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 14px 16px; }
+  .card-title { font-size: 11px; font-weight: 600; color: #8b949e; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; }
+
+  .agent-list { display: flex; flex-direction: column; gap: 10px; }
+  .agent-row { display: flex; align-items: center; gap: 10px; }
+  .agent-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .agent-name { font-size: 13px; font-weight: 600; color: #e6edf3; }
+  .agent-sub { font-size: 11px; color: #8b949e; }
+  .badge { font-size: 10px; padding: 3px 8px; border-radius: 4px; font-weight: 600; }
+  .b-active  { background: #1a4721; color: #3fb950; border: 1px solid #2ea043; }
+  .b-hunting { background: #3d2c00; color: #d29922; border: 1px solid #9e6a03; }
+  .b-standby { background: #1c2128; color: #8b949e; border: 1px solid #30363d; }
+  .b-running { background: #0d2a4a; color: #58a6ff; border: 1px solid #1f6feb; }
+
+  .alert-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
+  .alert-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 6px; background: #1c2128; border: 1px solid #30363d; }
+  .sev-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .alert-type { font-size: 12px; font-weight: 600; color: #e6edf3; flex: 1; text-transform: capitalize; }
+  .alert-src { font-size: 10px; color: #8b949e; background: #0d1117; padding: 2px 6px; border-radius: 4px; }
+  .alert-time { font-size: 10px; color: #6e7681; }
+
+  .dec-list { display: flex; flex-direction: column; gap: 8px; }
+  .dec-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border-radius: 8px; background: #1c2128; border: 1px solid #30363d; }
+  .act-badge { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 4px; white-space: nowrap; flex-shrink: 0; }
+  .act-block    { background: #3d0f0f; color: #f85149; border: 1px solid #8b1a1a; }
+  .act-escalate { background: #3d2c00; color: #d29922; border: 1px solid #9e6a03; }
+  .act-monitor  { background: #0d2a4a; color: #58a6ff; border: 1px solid #1f6feb; }
+  .dec-target { font-size: 12px; font-weight: 600; color: #e6edf3; font-family: monospace; }
+  .dec-reason { font-size: 11px; color: #8b949e; margin-top: 3px; line-height: 1.4; }
+  .dec-steps { margin-top: 6px; }
+  .dec-step { font-size: 11px; color: #58a6ff; padding: 1px 0; }
+
+  .timeline { display: flex; flex-direction: column; }
+  .tl-row { display: flex; gap: 12px; padding: 6px 0; }
+  .tl-dot-col { display: flex; flex-direction: column; align-items: center; width: 12px; }
+  .tl-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; }
+  .tl-line { width: 1px; flex: 1; background: #30363d; min-height: 14px; }
+  .tl-event { font-size: 12px; font-weight: 600; color: #e6edf3; }
+  .tl-meta { font-size: 11px; color: #8b949e; }
+
+  .fullcard { margin-bottom: 14px; }
+  .mitre-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mitre-pill { font-size: 11px; padding: 5px 12px; border-radius: 20px; font-weight: 600; transition: all 0.3s; cursor: default; }
+  .mitre-off { background: #1c2128; color: #8b949e; border: 1px solid #30363d; }
+  .mitre-on  { background: #3d0f0f; color: #f85149; border: 1px solid #8b1a1a; }
+
+  .status-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #161b22; border: 1px solid #30363d; border-radius: 8px; }
+  .status-txt  { font-size: 11px; color: #8b949e; }
+  .status-file { font-size: 11px; font-family: monospace; color: #6e7681; }
+
+  .no-data { font-size: 12px; color: #6e7681; text-align: center; padding: 20px 0; }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #0d1117; }
+  ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo-row">
+    <div class="logo">
+      <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="6" stroke="white" stroke-width="2"/><circle cx="10" cy="10" r="2.5" fill="white"/></svg>
+    </div>
+    <div>
+      <div class="title">Mini SOC — Security Operations Center</div>
+      <div class="subtitle">Multi-Agent · LangGraph · GPT-5.5 · Defender: Ubuntu Server</div>
+    </div>
+  </div>
+  <div>
+    <div class="live-row"><div class="pulse"></div><span class="live-txt">Live monitoring</span></div>
+    <div class="last-scan" id="last-scan">Last scan: waiting...</div>
+  </div>
+</div>
+
+<div class="metrics">
+  <div class="metric"><div class="metric-label">Total alerts</div><div class="metric-value mv-blue" id="m-total">0</div></div>
+  <div class="metric"><div class="metric-label">Critical</div><div class="metric-value mv-red" id="m-crit">0</div></div>
+  <div class="metric"><div class="metric-label">Blocked IPs</div><div class="metric-value mv-amber" id="m-blocked">0</div></div>
+  <div class="metric"><div class="metric-label">Kill chains</div><div class="metric-value mv-green" id="m-chains">0</div></div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <div class="card-title">Agent status</div>
+    <div class="agent-list">
+      <div class="agent-row">
+        <div class="agent-icon" style="background:#0d2a4a;">📡</div>
+        <div style="flex:1"><div class="agent-name">CollectorAgent</div><div class="agent-sub">Wazuh · Suricata · TShark · Apache2 · AuthLog</div></div>
+        <span class="badge b-active" id="col-b">Active</span>
+      </div>
+      <div class="agent-row">
+        <div class="agent-icon" style="background:#1a4721;">🔍</div>
+        <div style="flex:1"><div class="agent-name">AnalystAgent</div><div class="agent-sub">Severity · MITRE ATT&CK · Correlation</div></div>
+        <span class="badge b-active" id="ana-b">Active</span>
+      </div>
+      <div class="agent-row">
+        <div class="agent-icon" style="background:#3d2c00;">🎯</div>
+        <div style="flex:1"><div class="agent-name">HunterAgent</div><div class="agent-sub">IOC matching · Kill chain detection</div></div>
+        <span class="badge b-hunting" id="hun-b">Hunting</span>
+      </div>
+      <div class="agent-row">
+        <div class="agent-icon" style="background:#3d0f0f;">⚡</div>
+        <div style="flex:1"><div class="agent-name">OrchestratorAgent</div><div class="agent-sub">GPT-5.5 decisions · Auto-block</div></div>
+        <span class="badge b-standby" id="orc-b">Standby</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Live alerts</div>
+    <div class="alert-list" id="alert-list"><div class="no-data">Waiting for attacks...</div></div>
+  </div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <div class="card-title">GPT-5.5 decisions</div>
+    <div class="dec-list" id="dec-list"><div class="no-data">No decisions yet</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Attack timeline</div>
+    <div class="timeline" id="timeline"><div class="no-data">No events yet</div></div>
+  </div>
+</div>
+
+<div class="card fullcard">
+  <div class="card-title">MITRE ATT&CK coverage</div>
+  <div class="mitre-grid" id="mitre">
+    <span class="mitre-pill mitre-off" data-t="Reconnaissance">TA0043 Reconnaissance</span>
+    <span class="mitre-pill mitre-off" data-t="Credential Access">TA0006 Credential Access</span>
+    <span class="mitre-pill mitre-off" data-t="Command & Control">TA0011 Command &amp; Control</span>
+    <span class="mitre-pill mitre-off" data-t="Lateral Movement">TA0008 Lateral Movement</span>
+    <span class="mitre-pill mitre-off" data-t="Initial Access">TA0001 Initial Access</span>
+    <span class="mitre-pill mitre-off" data-t="Execution">TA0002 Execution</span>
+    <span class="mitre-pill mitre-off" data-t="Impact">TA0040 Impact</span>
+    <span class="mitre-pill mitre-off" data-t="Privilege Escalation">TA0004 Privilege Escalation</span>
+  </div>
+</div>
+
+<div class="status-bar">
+  <span class="status-txt" id="status-txt">Reading /soc_results.json every 5 seconds</span>
+  <span class="status-file">/var/www/html/soc_results.json</span>
+</div>
+
+<script>
+const SEV_COLOR = { critical:'#f85149', high:'#d29922', medium:'#58a6ff', low:'#3fb950', unknown:'#8b949e' };
+let knownAlerts = new Set();
+let knownDecs   = new Set();
+
+function timeStr(ts) {
+  try { return new Date(ts).toLocaleTimeString(); } catch(e) { return new Date().toLocaleTimeString(); }
+}
+
+function renderAlerts(alerts) {
+  const list = document.getElementById('alert-list');
+  let added = false;
+  alerts.forEach(a => {
+    const key = `${a.event_type}-${a.src_ip}-${a.timestamp}`;
+    if (knownAlerts.has(key)) return;
+    knownAlerts.add(key);
+    if (!added) { if (list.querySelector('.no-data')) list.innerHTML=''; added=true; }
+    const row = document.createElement('div');
+    row.className = 'alert-row';
+    row.innerHTML = `
+      <div class="sev-dot" style="background:${SEV_COLOR[a.severity]||'#8b949e'}"></div>
+      <div class="alert-type">${(a.event_type||'').replace(/_/g,' ')}</div>
+      <div class="alert-src">${(a.source||'').toUpperCase()}</div>
+      <div class="alert-time">${timeStr(a.timestamp)}</div>`;
+    list.insertBefore(row, list.firstChild);
+  });
+}
+
+function renderDecisions(decisions) {
+  const list = document.getElementById('dec-list');
+  let added = false;
+  decisions.forEach(d => {
+    const key = `${d.action}-${d.target}-${d.timestamp}`;
+    if (knownDecs.has(key)) return;
+    knownDecs.add(key);
+    if (!added) { if (list.querySelector('.no-data')) list.innerHTML=''; added=true; }
+    const row  = document.createElement('div');
+    row.className = 'dec-row';
+    const cls  = d.action==='block_ip'?'act-block':d.action==='escalate'?'act-escalate':'act-monitor';
+    const lbl  = d.action==='block_ip'?'BLOCK IP':d.action==='escalate'?'ESCALATE':'MONITOR';
+    const steps = (d.steps||[]).map(s=>`<div class="dec-step">→ ${s}</div>`).join('');
+    row.innerHTML = `
+      <span class="act-badge ${cls}">${lbl}</span>
+      <div>
+        <div class="dec-target">${d.target}</div>
+        <div class="dec-reason">${d.reason||''}</div>
+        ${steps ? `<div class="dec-steps">${steps}</div>` : ''}
+      </div>`;
+    list.insertBefore(row, list.firstChild);
+    document.getElementById('orc-b').textContent = 'Active';
+    document.getElementById('orc-b').className   = 'badge b-running';
+  });
+}
+
+function renderTimeline(alerts) {
+  const tl = document.getElementById('timeline');
+  if (!alerts.length) return;
+  if (tl.querySelector('.no-data')) tl.innerHTML='';
+  tl.innerHTML = '';
+  const unique = [...new Map(alerts.map(a=>[a.event_type+a.src_ip, a])).values()].slice(-7);
+  unique.forEach((a, i) => {
+    const row = document.createElement('div');
+    row.className = 'tl-row';
+    const isLast = i === unique.length - 1;
+    row.innerHTML = `
+      <div class="tl-dot-col">
+        <div class="tl-dot" style="background:${SEV_COLOR[a.severity]||'#8b949e'}"></div>
+        ${isLast ? '' : '<div class="tl-line"></div>'}
+      </div>
+      <div>
+        <div class="tl-event">${(a.mitre_tactic||'').split(' - ')[1]||a.mitre_tactic||''}</div>
+        <div class="tl-meta">${a.src_ip} · ${(a.event_type||'').replace(/_/g,' ')} · ${(a.source||'').toUpperCase()}</div>
+      </div>`;
+    tl.appendChild(row);
+  });
+}
+
+function renderMitre(alerts) {
+  const tactics = new Set(alerts.map(a => (a.mitre_tactic||'').split(' - ')[1]||''));
+  document.querySelectorAll('.mitre-pill').forEach(p => {
+    const t = p.dataset.t;
+    const hit = [...tactics].some(ta => ta.includes(t) || t.includes(ta));
+    p.className = 'mitre-pill ' + (hit ? 'mitre-on' : 'mitre-off');
+  });
+}
+
+function updateStats(stats) {
+  document.getElementById('m-total').textContent   = stats.total_alerts || 0;
+  document.getElementById('m-crit').textContent    = stats.critical     || 0;
+  document.getElementById('m-blocked').textContent = stats.blocked_ips  || 0;
+  document.getElementById('m-chains').textContent  = stats.kill_chains  || 0;
+}
+
+async function fetchResults() {
+  try {
+    const res  = await fetch('/soc_results.json?t=' + Date.now());
+    if (!res.ok) throw new Error('not found');
+    const data = await res.json();
+    updateStats(data.stats || {});
+    renderAlerts(data.analyzed_alerts   || []);
+    renderDecisions(data.decisions      || []);
+    renderTimeline(data.analyzed_alerts || []);
+    renderMitre(data.analyzed_alerts    || []);
+    const ts = data.timestamp ? new Date(data.timestamp).toLocaleTimeString() : '';
+    document.getElementById('last-scan').textContent = `Last scan: ${ts}`;
+    document.getElementById('status-txt').textContent = `Live — last update ${ts}`;
+  } catch(e) {
+    document.getElementById('status-txt').textContent = 'Waiting for Python to write /var/www/html/soc_results.json...';
+  }
+}
+
+setInterval(fetchResults, 5000);
+fetchResults();
+</script>
+</body>
+</html>
