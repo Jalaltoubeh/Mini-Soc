@@ -1,4 +1,4 @@
-# mini-soc
+# mini SOC
 
 A multi-agent LangGraph pipeline for real-time attack detection and response, built on a Ubuntu VM with Wazuh, Suricata, and Apache2.
 
